@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K线人生 - 玄学命理测算</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #8B0000, #000000);
+            color: #FFD700;
+            font-family: 'KaiTi', 'STKaiTi', '楷体', serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        header {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(0,0,0,0.6);
+            width: 100%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.8);
+        }
+        h1 {
+            font-size: 48px;
+            margin: 0;
+            text-shadow: 0 0 10px #FFD700;
+            letter-spacing: 8px;
+        }
+        .subtitle {
+            font-size: 20px;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+        .input-container {
+            max-width: 600px;
+            width: 90%;
+            margin: 40px auto;
+            padding: 30px;
+            background: rgba(139,0,0,0.4);
+            border: 2px solid #FFD700;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(255,215,0,0.5);
+        }
+        label {
+            display: block;
+            margin-bottom: 15px;
+            font-size: 22px;
+            text-align: center;
+        }
+        input {
+            width: 100%;
+            padding: 15px;
+            margin: 15px 0 30px;
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.6);
+            color: #FFD700;
+            font-size: 20px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        input::placeholder {
+            color: #aa8800;
+        }
+        button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(to bottom, #FFD700, #DAA520);
+            color: #8B0000;
+            border: none;
+            border-radius: 10px;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.6);
+        }
+        button:hover {
+            background: linear-gradient(to bottom, #FFEC8B, #FFD700);
+        }
+        #result {
+            max-width: 1000px;
+            width: 95%;
+            margin: 20px auto;
+            display: none;
+        }
+        #personName {
+            text-align: center;
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 8px #FFD700;
+        }
+        #fortuneText {
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 30px;
+            line-height: 1.8;
+            padding: 0 20px;
+        }
+        canvas {
+            background: #000;
+            border: 3px solid #FFD700;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(255,215,0,0.7);
+            max-width: 100%;
+            height: auto;
+        }
+        footer {
+            margin-top: 40px;
+            padding: 20px;
+            text-align: center;
+            font-size: 16px;
+            opacity: 0.7;
+        }
+        @media (max-width: 768px) {
+            h1 { font-size: 36px; letter-spacing: 4px; }
+            .subtitle { font-size: 18px; }
+            label { font-size: 20px; }
+            input, button { font-size: 18px; }
+            #personName { font-size: 28px; }
+            #fortuneText { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>K线人生</h1>
+        <div class="subtitle">古法玄学 · 姓名生日合参 · 推演一生起伏运势</div>
+    </header>
+
+    <div class="input-container">
+        <label>请输入姓名（中文或拼音）</label>
+        <input type="text" id="name" placeholder="例如：张伟">
+
+        <label>请输入出生日期（阳历）</label>
+        <input type="date" id="birthday">
+
+        <button onclick="generateKLine()">起卦测算</button>
+    </div>
+
+    <div id="result">
+        <div id="personName"></div>
+        <div id="fortuneText"></div>
+        <canvas id="klineChart"></canvas>
+    </div>
+
+    <footer>纯属娱乐 · 命由天定，运由己造</footer>
+
+    <script>
+        function nameToSeed(name, birthday) {
+            let seed = 0;
+            for (let i = 0; i < name.length; i++) {
+                seed += name.charCodeAt(i) * (i + 17);
+            }
+            if (birthday) {
+                const d = new Date(birthday);
+                seed += d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+                seed += d.getFullYear() + d.getMonth() + d.getDate();
+            }
+            return seed;
+        }
+
+        function seededRandom(seed) {
+            let x = Math.sin(seed++) * 10000;
+            return x - Math.floor(x);
+        }
+
+        const fortunePhrases = {
+            bigUp: ["早年得贵人提携，一飞冲天，事业有成", "青年时期运势极旺，财源广进", "中年大运来临，名利双收"],
+            bigDown: ["需经历磨难方能凤凰涅槃", "此阶段宜低调守成，避免大动作", "小人作祟，宜静不宜动"],
+            longUpperShadow: ["虽有高光时刻，但易功亏一篑，需谨慎", "上冲过猛，恐有回落之象"],
+            longLowerShadow: ["虽处低谷，但有强力反弹之势，转机将至", "根基稳固，逢凶化吉"],
+            steadyUp: ["稳步上升，积少成多，后福无穷", "厚积薄发，晚年富贵"],
+            steadyDown: ["运势平淡，宜修身养性", "守得云开见月明"]
+        };
+
+        function getFortuneText(data) {
+            let bigUpCount = 0, bigDownCount = 0, longShadow = 0;
+            data.forEach(c => {
+                let change = (c.close - c.open) / c.open;
+                let body = Math.abs(c.close - c.open);
+                let upperShadow = c.high - Math.max(c.open, c.close);
+                let lowerShadow = Math.min(c.open, c.close) - c.low;
+                if (change > 0.08) bigUpCount++;
+                if (change < -0.08) bigDownCount++;
+                if (upperShadow / body > 2 || lowerShadow / body > 2) longShadow++;
+            });
+
+            let text = "";
+            if (bigUpCount >= 3) text += fortunePhrases.bigUp[Math.floor(seededRandom(Math.random() * 100000) * fortunePhrases.bigUp.length)] + "；";
+            if (bigDownCount >= 2) text += fortunePhrases.bigDown[Math.floor(seededRandom(Math.random() * 100000) * fortunePhrases.bigDown.length)] + "；";
+            if (longShadow >= 4) {
+                text += (Math.random() > 0.5 ? fortunePhrases.longUpperShadow : fortunePhrases.longLowerShadow)[Math.floor(seededRandom(Math.random() * 100000) * 2)] + "；";
+            }
+            if (bigUpCount + bigDownCount < 4) text += fortunePhrases.steadyUp[Math.floor(seededRandom(Math.random() * 100000) * fortunePhrases.steadyUp.length)] + "；";
+
+            return text || "一生平稳，福禄自来，宜随缘而安。";
+        }
+
+        function generateKLine() {
+            const name = document.getElementById('name').value.trim();
+            const birthday = document.getElementById('birthday').value;
+            if (!name || !birthday) {
+                alert('请完整填写姓名与出生日期！');
+                return;
+            }
+
+            document.getElementById('personName').textContent = `${name} 的一生运势K线图`;
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+
+            const canvas = document.getElementById('klineChart');
+            const ctx = canvas.getContext('2d');
+            const containerWidth = document.getElementById('result').clientWidth;
+            canvas.width = containerWidth - 40;
+            canvas.height = canvas.width < 600 ? 500 : 600;
+
+            const width = canvas.width;
+            const height = canvas.height;
+            ctx.clearRect(0, 0, width, height);
+
+            const candleCount = 50;
+            const candleWidth = Math.max(8, Math.floor((width - 140) / candleCount) - 6);
+            const candleSpacing = 6;
+            const paddingLeft = 100;
+            const paddingBottom = 70;
+            const chartHeight = height - paddingBottom;
+            const chartTop = 40;
+
+            let seedBase = nameToSeed(name, birthday);
+            let seed = seedBase;
+
+            let data = [];
+            let price = 70 + seededRandom(seed++) * 50;
+            for (let i = 0; i < candleCount; i++) {
+                seed = seedBase + i * 13;
+                let change = (seededRandom(seed++) - 0.5) * 15;
+                change += (seededRandom(seed++) - 0.5) * 10;
+
+                let open = price;
+                let close = Math.max(open + change, open * 0.82);
+                close = Math.min(close, open * 1.18);
+
+                let high = Math.max(open, close) + seededRandom(seed++) * 10;
+                let low = Math.min(open, close) - seededRandom(seed++) * 10;
+
+                price = close;
+                data.push({ open, high, low, close });
+            }
+
+            let maxPrice = Math.max(...data.map(d => d.high));
+            let minPrice = Math.min(...data.map(d => d.low));
+            let padding = (maxPrice - minPrice) * 0.15;
+            maxPrice += padding;
+            minPrice -= padding;
+
+            function priceToY(p) {
+                return chartTop + chartHeight - (p - minPrice) / (maxPrice - minPrice) * chartHeight;
+            }
+
+            data.forEach((c, i) => {
+                let x = paddingLeft + i * (candleWidth + candleSpacing);
+
+                let yOpen = priceToY(c.open);
+                let yClose = priceToY(c.close);
+                let yHigh = priceToY(c.high);
+                let yLow = priceToY(c.low);
+
+                let isUp = c.close >= c.open;
+                ctx.strokeStyle = isUp ? '#FFD700' : '#DC143C';
+                ctx.fillStyle = isUp ? '#FFD700' : '#DC143C';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(x + candleWidth / 2, yHigh);
+                ctx.lineTo(x + candleWidth / 2, yLow);
+                ctx.stroke();
+
+                let bodyTop = Math.min(yOpen, yClose);
+                let bodyHeight = Math.abs(yClose - yOpen) || 2;
+                ctx.fillRect(x + 1, bodyTop, candleWidth - 2, bodyHeight);
+            });
+
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(paddingLeft - 30, chartTop);
+            ctx.lineTo(paddingLeft - 30, chartTop + chartHeight);
+            ctx.lineTo(width - 40, chartTop + chartHeight);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFD700';
+            ctx.font = '16px KaiTi';
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 6; i++) {
+                let p = Math.round(minPrice + (maxPrice - minPrice) * i / 6);
+                let y = chartTop + chartHeight * (1 - i / 6);
+                ctx.fillText(p, paddingLeft - 40, y + 6);
+            }
+            ctx.fillText('运势指数（越高越旺）', paddingLeft - 40, chartTop - 10);
+
+            ctx.textAlign = 'center';
+            ctx.font = '14px KaiTi';
+            ctx.fillText('0岁', paddingLeft + candleWidth / 2, height - 20);
+            for (let i = 10; i < candleCount; i += 10) {
+                let age = Math.round(i / candleCount * 80);
+                let x = paddingLeft + i * (candleWidth + candleSpacing) + candleWidth / 2;
+                ctx.fillText(`${age}岁`, x, height - 20);
+            }
+            ctx.fillText('80岁', width - 60, height - 20);
+
+            document.getElementById('fortuneText').textContent = getFortuneText(data);
+        }
+    </script>
+</body>
+</html>
